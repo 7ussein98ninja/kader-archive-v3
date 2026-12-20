@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="description" content="نظام أرشيف بيانات الكادر - بحث سريع وإدارة السجلات" />
+  <title>أرشيف بيانات الكادر</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- شاشة انقطاع الإنترنت -->
+  <div id="offlineOverlay" class="offline-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="offlineTitle">
+    <div class="offline-card">
+      <div class="offline-icon" aria-hidden="true">📡</div>
+      <h2 id="offlineTitle">لا يوجد إنترنت</h2>
+      <p>يرجى التأكد من اتصالك بالإنترنت (الواي فاي أو بيانات الهاتف) ثم الضغط على إعادة المحاولة.</p>
+      <button id="retryConnectionBtn" type="button" class="btn btn-primary btn-lg">إعادة المحاولة</button>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">📁</div>
+        <div class="brand-text">
+          <h1>أرشيف بيانات الكادر</h1>
+          <span id="adminBadge" class="admin-badge hidden">وضع المدير</span>
+        </div>
+      </div>
+
+      <!-- الجهة اليسرى: العداد بجانب زر الإعدادات والقائمة المنسدلة على اليسار -->
+      <div class="header-actions">
+        <div class="counter-pill" title="إجمالي سجلات الكادر">
+          <span>العدد:</span>
+          <strong id="totalCount">0</strong>
+        </div>
+
+        <div class="menu-wrapper">
+          <button id="menuBtn" type="button" class="icon-btn" aria-label="الإعدادات والقائمة" aria-expanded="false" aria-controls="dropdownMenu">
+            <span class="menu-icon" aria-hidden="true">⚙️</span>
+            <span class="menu-label">الإعدادات</span>
+          </button>
+
+          <div id="dropdownMenu" class="dropdown-menu hidden" role="menu">
+            <div id="adminEmailInfo" class="dropdown-user hidden"></div>
+
+            <button id="themeToggleBtn" type="button" class="dropdown-item" role="menuitem">
+              <span id="themeIcon">🌙</span>
+              <span id="themeText">الوضع الليلي</span>
+            </button>
+
+            <button id="installPwaBtn" type="button" class="dropdown-item hidden" role="menuitem">
+              <span>📲</span>
+              <span>تثبيت التطبيق على الهاتف</span>
+            </button>
+
+            <div class="dropdown-divider"></div>
+
+            <button id="openLoginBtn" type="button" class="dropdown-item" role="menuitem">
+              <span>🔐</span>
+              <span>دخول المدير</span>
+            </button>
+
+            <!-- خيارات المدير فقط -->
+            <div id="adminMenuItems" class="hidden">
+              <button id="menuAddStaffBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>➕</span>
+                <span>إضافة كادر جديد</span>
+              </button>
+              <button id="menuAuditBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>📜</span>
+                <span>سجل التعديلات والتلاعب</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button id="menuExportExcelBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>📊</span>
+                <span>تصدير ملف Excel</span>
+              </button>
+              <button id="menuImportExcelBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>📥</span>
+                <span>استيراد من Excel</span>
+              </button>
+              <button id="menuExportJsonBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>💾</span>
+                <span>تصدير نسخة احتياطية JSON</span>
+              </button>
+              <button id="menuImportJsonBtn" type="button" class="dropdown-item" role="menuitem">
+                <span>♻️</span>
+                <span>استعادة نسخة JSON</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button id="logoutBtn" type="button" class="dropdown-item danger-item" role="menuitem">
+                <span>🚪</span>
+                <span>تسجيل خروج المدير</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="container">
+
+    <!-- شريط أدوات المدير السريع (يظهر عند تسجيل الدخول فقط) -->
+    <section id="adminToolbar" class="admin-toolbar hidden" aria-label="أدوات الإدارة">
+      <button id="addStaffBtn" type="button" class="btn btn-primary">➕ إضافة كادر جديد</button>
+      <button id="openAuditBtn" type="button" class="btn btn-secondary">📜 سجل التعديلات</button>
+      <button id="exportExcelBtn" type="button" class="btn btn-outline">📊 تصدير Excel</button>
+      <button id="importExcelBtn" type="button" class="btn btn-outline">📥 استيراد Excel</button>
+      <button id="exportJsonBtn" type="button" class="btn btn-outline">💾 نسخة JSON</button>
+      <button id="importJsonBtn" type="button" class="btn btn-outline">♻️ استعادة JSON</button>
+    </section>
+
+    <!-- مدخلات رفع الملفات المخفية -->
+    <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+    <input id="jsonFileInput" type="file" accept=".json" class="hidden" />
+
+    <!-- صندوق البحث والفلترة -->
+    <section class="search-card" aria-label="البحث عن الكادر">
+      <label for="searchInput" class="search-label">ابحث عن موظف</label>
+      <div class="search-input-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="اكتب الاسم، الرقم الوظيفي، أو رقم الهاتف..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" type="button" class="clear-btn hidden" aria-label="مسح البحث">✕</button>
+      </div>
+
+      <div class="search-controls-row">
+        <button id="toggleFilterBtn" type="button" class="btn btn-soft" aria-expanded="false" aria-controls="filterPanel">
+          🎛️ بحث متقدم وترتيب
+        </button>
+        <span id="syncStatus" class="sync-status">جاري الاتصال بقاعدة البيانات...</span>
+      </div>
+
+      <!-- لوحة الفلترة والترتيب (بدون قوائم منسدلة) -->
+      <div id="filterPanel" class="filter-panel hidden">
+        <div class="filter-grid">
+          <div class="form-group">
+            <label for="filterDepartment">فلترة حسب القسم / الشعبة</label>
+            <input id="filterDepartment" type="text" placeholder="اكتب اسم القسم أو الشعبة..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="filterStatus">فلترة حسب الحالة الوظيفية</label>
+            <input id="filterStatus" type="text" placeholder="مثال: مستمر، متقاعد، منسب..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="sort-row">
+          <span class="sort-title">ترتيب النتائج:</span>
+          <div class="sort-buttons" role="group" aria-label="خيارات الترتيب">
+            <button id="sortDefaultBtn" type="button" class="sort-btn active" data-sort="default">الافتراضي</button>
+            <button id="sortNameBtn" type="button" class="sort-btn" data-sort="name">أبجدياً (أ - ي)</button>
+            <button id="sortIdBtn" type="button" class="sort-btn" data-sort="employeeId">حسب الرقم الوظيفي</button>
+          </div>
+          <button id="resetFiltersBtn" type="button" class="btn btn-text-danger">مسح الكل</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- الحالة الافتراضية قبل الكتابة في البحث -->
+    <section id="initialState" class="state-box">
+      <div class="state-icon" aria-hidden="true">🔎</div>
+      <h2>ابدأ بالبحث لعرض البيانات</h2>
+      <p>اكتب الاسم الرباعي، الرقم الوظيفي، أو رقم الهاتف في المربع أعلاه، أو استخدم الفلترة المتقدمة حسب القسم أو الحالة الوظيفية.</p>
+    </section>
+
+    <!-- حالة عدم وجود نتائج -->
+    <section id="emptyState" class="state-box hidden">
+      <div class="state-icon" aria-hidden="true">📭</div>
+      <h2>لا توجد نتائج مطابقة</h2>
+      <p>جرّب التأكد من الكلمة المكتوبة أو امسح الفلاتر وحاول مرة أخرى.</p>
+    </section>
+
+    <!-- منطقة عرض النتائج -->
+    <section id="resultsSection" class="results-section hidden" aria-live="polite">
+      <div class="results-bar">
+        <div class="results-count-text">
+          عدد النتائج المطابقة: <strong id="resultsCount">0</strong>
+        </div>
+        <button id="printListBtn" type="button" class="btn btn-secondary">🖨️ طباعة الكشف</button>
+      </div>
+
+      <p class="mobile-scroll-hint">↔️ اسحب الجدول يميناً ويساراً لعرض بقية الحقول، أو اضغط «بطاقة» لعرض البيانات كاملة بصفحة واحدة.</p>
+
+      <div class="table-wrapper">
+        <table id="staffTable" class="staff-table">
+          <thead>
+            <tr>
+              <th>ت</th>
+              <th>الاسم الرباعي واللقب</th>
+              <th>الإجراءات</th>
+              <th>الرقم الوظيفي</th>
+              <th>رقم الهاتف</th>
+              <th>العنوان الوظيفي</th>
+              <th>القسم / الشعبة</th>
+              <th>الحالة الوظيفية</th>
+              <th>البطاقة الموحدة / الهوية</th>
+              <th>تاريخ التعيين</th>
+              <th>تاريخ المباشرة</th>
+              <th>تاريخ التولد</th>
+              <th>التحصيل الدراسي</th>
+              <th>الاختصاص</th>
+              <th>رقم الإضبارة</th>
+              <th>الملاحظات</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة تسجيل دخول المدير -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h2 id="loginModalTitle">🔐 تسجيل دخول المدير</h2>
+        <button type="button" class="modal-close" data-close-modal="loginModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <div class="form-group">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" dir="ltr" required placeholder="admin@example.com" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">كلمة المرور</label>
+          <input id="loginPassword" type="password" dir="ltr" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="error-box hidden"></div>
+        <div class="modal-footer">
+          <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-lg">دخول</button>
+          <button type="button" class="btn btn-outline" data-close-modal="loginModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل كادر (مقسّمة لـ 3 مجموعات واضحة بدون قوائم منسدلة) -->
+  <div id="staffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h2 id="staffModalTitle">إضافة كادر جديد</h2>
+        <button type="button" class="modal-close" data-close-modal="staffModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="staffForm" class="modal-body">
+        <input id="editDocId" type="hidden" />
+        <p class="form-note">جميع الحقول اختيارية، يمكنك ملء المتوفر منها فقط (يُشترط إدخال حقل واحد على الأقل).</p>
+
+        <!-- القسم 1: البيانات الشخصية -->
+        <fieldset class="form-section">
+          <legend>1. البيانات الشخصية</legend>
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="field_fullName">الاسم الرباعي واللقب</label>
+              <input id="field_fullName" type="text" placeholder="مثال: أحمد محمد علي حسين الجبوري" />
+            </div>
+            <div class="form-group">
+              <label for="field_phone">رقم الهاتف</label>
+              <input id="field_phone" type="tel" dir="ltr" placeholder="07700000000" />
+            </div>
+            <div class="form-group">
+              <label for="field_nationalId">رقم البطاقة الموحدة / الهوية</label>
+              <input id="field_nationalId" type="text" dir="ltr" placeholder="رقم البطاقة الموحدة أو الجنسية" />
+            </div>
+            <div class="form-group">
+              <label for="field_birthDate">تاريخ التولد</label>
+              <input id="field_birthDate" type="text" placeholder="مثال: 1980/05/14" />
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- القسم 2: البيانات الوظيفية -->
+        <fieldset class="form-section">
+          <legend>2. البيانات الوظيفية</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="field_employeeId">الرقم الوظيفي</label>
+              <input id="field_employeeId" type="text" dir="ltr" placeholder="مثال: 10245" />
+            </div>
+            <div class="form-group">
+              <label for="field_jobTitle">العنوان الوظيفي</label>
+              <input id="field_jobTitle" type="text" placeholder="مثال: رئيس ملاحظين، مهندس أقدم..." />
+            </div>
+            <div class="form-group">
+              <label for="field_department">القسم / الشعبة</label>
+              <input id="field_department" type="text" placeholder="مثال: الموارد البشرية، الحسابات..." />
+            </div>
+            <div class="form-group">
+              <label for="field_employmentStatus">الحالة الوظيفية</label>
+              <input id="field_employmentStatus" type="text" placeholder="مثال: مستمر، إجازة، منسب، متقاعد..." />
+            </div>
+            <div class="form-group">
+              <label for="field_hireDate">تاريخ التعيين</label>
+              <input id="field_hireDate" type="text" placeholder="مثال: 2008/03/01" />
+            </div>
+            <div class="form-group">
+              <label for="field_startDate">تاريخ المباشرة</label>
+              <input id="field_startDate" type="text" placeholder="مثال: 2008/03/15" />
+            </div>
+            <div class="form-group">
+              <label for="field_fileNumber">رقم الإضبارة / الملف</label>
+              <input id="field_fileNumber" type="text" placeholder="مثال: 42 / أ" />
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- القسم 3: المؤهل والملاحظات -->
+        <fieldset class="form-section">
+          <legend>3. المؤهل العلمي والملاحظات</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="field_education">التحصيل الدراسي / الشهادة</label>
+              <input id="field_education" type="text" placeholder="مثال: بكالوريوس، دبلوم، إعدادية..." />
+            </div>
+            <div class="form-group">
+              <label for="field_specialization">الاختصاص</label>
+              <input id="field_specialization" type="text" placeholder="مثال: إدارة أعمال، قانون..." />
+            </div>
+            <div class="form-group full-width">
+              <label for="field_notes">الملاحظات</label>
+              <textarea id="field_notes" rows="3" placeholder="أي ملاحظات إضافية..."></textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="modal-footer sticky-footer">
+          <button id="saveStaffBtn" type="submit" class="btn btn-primary btn-lg">💾 حفظ البيانات</button>
+          <button type="button" class="btn btn-outline btn-lg" data-close-modal="staffModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة بطاقة بيانات الكادر الكاملة والطباعة -->
+  <div id="cardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h2 id="cardModalTitle">🪪 بطاقة بيانات الكادر</h2>
+        <button type="button" class="modal-close" data-close-modal="cardModal" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="cardContent" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="printCardBtn" type="button" class="btn btn-primary btn-lg">🖨️ طباعة البطاقة</button>
+        <button type="button" class="btn btn-outline btn-lg" data-close-modal="cardModal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة سجل التلاعب والتعديلات -->
+  <div id="auditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h2 id="auditModalTitle">📜 سجل التعديلات والتلاعب</h2>
+        <button type="button" class="modal-close" data-close-modal="auditModal" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <input id="auditSearchInput" type="search" placeholder="ابحث داخل السجل باسم الموظف أو بريد المدير أو نوع العملية..." />
+        </div>
+        <div id="auditList" class="audit-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-lg" data-close-modal="auditModal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التأكيد المخصصة -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">تأكيد العملية</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirmOkBtn" type="button" class="btn btn-primary btn-lg">نعم، تأكيد</button>
+        <button id="confirmCancelBtn" type="button" class="btn btn-outline btn-lg">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- منطقة التنبيهات السريعة (Toast) -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- منطقة الطباعة المخفية (تظهر عند الطباعة فقط) -->
+  <div id="printArea" class="print-area"></div>
+
+  <!-- مكتبة قراءة وتصدير Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- ملف التطبيق الرئيسي -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
