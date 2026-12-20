@@ -12,38 +12,38 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: سحب ملفات المشروع
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: التحقق من وجود ملفات المشروع الأساسية
+      - name: Verify required files
         run: |
           for f in index.html style.css app.js package.json capacitor.config.json; do
             if [ ! -f "$f" ]; then
-              echo "ERROR: الملف المطلوب غير موجود في المجلد الرئيسي: $f"
+              echo "Missing required file: $f"
               exit 1
             fi
           done
 
-      - name: إعداد Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: إعداد Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
-      - name: إعداد Android SDK وقبول الرخص
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: تثبيت أدوات Android 34
+      - name: Install Android 34 platform
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-      - name: تثبيت Capacitor وتجهيز مجلد www
+      - name: Install dependencies and prepare www
         run: |
           npm install --no-audit --no-fund
           rm -rf www
@@ -52,17 +52,17 @@ jobs:
             [ -f "$f" ] && cp "$f" "www/$f"
           done
 
-      - name: إنشاء مشروع أندرويد ومزامنة الملفات
+      - name: Add and sync Capacitor Android
         run: |
           rm -rf android
           npx cap add android
           npx cap sync android
 
-      - name: تحويل icon.svg إلى أيقونات أندرويد قياسية
+      - name: Generate app icons from icon.svg
         continue-on-error: true
         run: |
           if [ ! -f "icon.svg" ]; then
-            echo "تخطي الأيقونة: ملف icon.svg غير موجود"
+            echo "icon.svg not found, skipping icon generation"
             exit 0
           fi
           sudo apt-get update
@@ -91,13 +91,13 @@ jobs:
           mkdir -p "$RES_DIR/values"
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0f4c81</color>\n</resources>\n' > "$RES_DIR/values/ic_launcher_background.xml"
 
-      - name: بناء ملف APK
+      - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: رفع ملف APK للتحميل
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: kader-archive-apk
