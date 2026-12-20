@@ -15,6 +15,15 @@ jobs:
       - name: سحب ملفات المشروع
         uses: actions/checkout@v4
 
+      - name: التحقق من وجود ملفات المشروع الأساسية
+        run: |
+          for f in index.html style.css app.js package.json capacitor.config.json; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: الملف المطلوب غير موجود في المجلد الرئيسي: $f"
+              exit 1
+            fi
+          done
+
       - name: إعداد Node.js
         uses: actions/setup-node@v4
         with:
@@ -26,27 +35,36 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: إعداد Android SDK
+      - name: إعداد Android SDK وقبول الرخص
         uses: android-actions/setup-android@v3
 
-      - name: تثبيت حزم Android 34 وقبول الرخص
+      - name: تثبيت أدوات Android 34
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: تثبيت Capacitor وتجهيز مجلد www
         run: |
-          npm install
-          npm run build:www
+          npm install --no-audit --no-fund
+          rm -rf www
+          mkdir -p www
+          for f in index.html style.css app.js manifest.json icon.svg; do
+            [ -f "$f" ] && cp "$f" "www/$f"
+          done
 
       - name: إنشاء مشروع أندرويد ومزامنة الملفات
         run: |
+          rm -rf android
           npx cap add android
           npx cap sync android
 
       - name: تحويل icon.svg إلى أيقونات أندرويد قياسية
+        continue-on-error: true
         run: |
-          set -e
+          if [ ! -f "icon.svg" ]; then
+            echo "تخطي الأيقونة: ملف icon.svg غير موجود"
+            exit 0
+          fi
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin imagemagick
           RES_DIR="android/app/src/main/res"
@@ -77,7 +95,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: رفع ملف APK للتحميل
         uses: actions/upload-artifact@v4
