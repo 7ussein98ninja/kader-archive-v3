@@ -1,0 +1,16 @@
+{
+  "name": "kader-archive",
+  "version": "1.0.0",
+  "private": true,
+  "description": "أرشيف بيانات الكادر - تطبيق ويب وأندرويد مستقل",
+  "scripts": {
+    "build:www": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});['index.html','style.css','app.js','manifest.json','icon.svg'].forEach(f=>{if(fs.existsSync(f))fs.copyFileSync(f,'www/'+f);});\""
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
