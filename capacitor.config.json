@@ -1,0 +1,13 @@
+{
+  "appId": "iq.kader.archive",
+  "appName": "أرشيف الكادر",
+  "webDir": "www",
+  "backgroundColor": "#0f4c81",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f4c81"
+  }
+}
