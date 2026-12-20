@@ -1,0 +1,21 @@
+{
+  "name": "أرشيف بيانات الكادر",
+  "short_name": "أرشيف الكادر",
+  "description": "نظام أرشفة وبحث ذكي لبيانات الكادر مع لوحة إدارة وسجل تعديلات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f6fa",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
